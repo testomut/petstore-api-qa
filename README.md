@@ -99,7 +99,7 @@ An invalid or unknown ID fails before executing tests. Copy .env.example to
   collects local container logs too (7 days, synthetic fixtures only).
 - Use a dedicated Qase project. Set QASE_TESTOPS_PROJECT as a repository
   variable and QASE_TESTOPS_API_TOKEN as a secret, and map case IDs 1–5 in
-  the order above (or change the qase.id calls to your project’s IDs).
+  the order above (or change the QaseId annotations to your project’s IDs).
   Reporting is enabled for default-branch nightly/manual runs, never on PRs.
   Rerun without those settings to isolate any Qase-side issue.
 - An internal PR with failing checks gets an advisory comment after the

@@ -1,11 +1,9 @@
-import { qase } from 'playwright-qase-reporter/playwright';
 import { randomInt } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
 const PETS = '/api/v3/pet';
 
-test('PET-001 a created pet can be retrieved and then removed @smoke', async ({ request }) => {
-  qase.id(1);
+test('PET-001 a created pet can be retrieved and then removed @smoke', { annotation: { type: 'QaseId', description: '1' } }, async ({ request }) => {
   const id = randomInt(1_000_000_000, 2_000_000_000);
   const pet = {
     id,

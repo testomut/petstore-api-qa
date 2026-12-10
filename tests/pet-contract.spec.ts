@@ -1,10 +1,8 @@
-import { qase } from 'playwright-qase-reporter/playwright';
 import { readFileSync } from 'node:fs';
 import Ajv from 'ajv';
 import { expect, test } from '@playwright/test';
 
-test('PET-004 GET /pet/findByStatus returns JSON matching its OpenAPI 200 schema', async ({ request }) => {
-  qase.id(4);
+test('PET-004 GET /pet/findByStatus returns JSON matching its OpenAPI 200 schema', { annotation: { type: 'QaseId', description: '4' } }, async ({ request }) => {
   const contract = JSON.parse(readFileSync('contracts/petstore-v3.json', 'utf8'));
   const documentedResponse = contract.paths['/pet/findByStatus'].get.responses['200'];
   const schema = documentedResponse.content['application/json'].schema;

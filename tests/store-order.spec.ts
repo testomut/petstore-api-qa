@@ -1,9 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { qase } from 'playwright-qase-reporter/playwright';
 
-test('STORE-001 places, reads and cancels a store order @smoke', async ({ request }) => {
-  qase.id(5);
+test('STORE-001 places, reads and cancels a store order @smoke', { annotation: { type: 'QaseId', description: '5' } }, async ({ request }) => {
   // The OpenAPI descriptions overlap for read/cancel on IDs 11..999.
   const id = randomInt(100, 1000);
   const order = { id, petId: 1, quantity: 1, status: 'placed', complete: false };
