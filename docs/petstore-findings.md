@@ -14,7 +14,7 @@ The findings below were reproduced against the Docker image pinned in the README
 
 ## Requirements to clarify
 
-The regression tests labeled **business rule** check proposed validation, not rules defined by OpenAPI.
+The tests labeled **business rule** check proposed validation, not rules defined by OpenAPI. They are skipped by default; see the [README](../README.md#install-and-run-locally) for the manual run.
 
 - **Order ID** (`STORE-005`): should callers supply an ID, or should the service assign a unique one? Omitting it currently saves the order as ID 0.
 - **Order pet ID** (`STORE-007`, `STORE-008`, `STORE-009`, `STORE-013`): must an order reference an existing pet? The API accepts negative, zero, omitted, and nonexistent positive IDs.

@@ -35,6 +35,7 @@ test.describe('Pet API negative cases', () => {
 
     await test.step('Submit a pet without a name and verify the API rejects it', async () => {
       const response = await createPet(request, { id, photoUrls: ['https://example.com/pet.jpg'], status: 'available' });
+      test.fail(true, 'Known missing-name bug: docs/petstore-findings.md#confirmed-bugs');
       expect.soft(response.status(), 'A missing required name should return a client error').toBeGreaterThanOrEqual(400);
       expect.soft(response.status()).toBeLessThan(500);
     });
