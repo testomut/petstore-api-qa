@@ -37,6 +37,14 @@ different port, set `PETSTORE_BASE_URL` to its origin for both commands
 (PowerShell example: `$env:PETSTORE_BASE_URL = 'http://localhost:8081'`).
 Run against a disposable local instance, not a shared environment.
 
+## Local Git checks
+
+After installing dependencies, run `git config --local core.hooksPath .githooks`
+once per clone. The pre-push hook checks the current working tree with ESLint
+and TypeScript; a failure stops the push. Run it from a clean working tree so
+the local checks reflect the commit being pushed. It does not need Docker.
+GitHub Actions still runs its own checks and smoke tests on pull requests.
+
 ## CI and test selection
 
 | Trigger | Test set | Workers |
