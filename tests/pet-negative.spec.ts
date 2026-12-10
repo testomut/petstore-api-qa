@@ -1,5 +1,6 @@
-import { test } from '@playwright/test';
-import { findPetsByStatus, getPet } from '../utils/ApiRequests';
+import { expect } from '@playwright/test';
+import { test } from '../fixtures/apiTest';
+import { createPet, deletePet, findPetsByStatus, getPet } from '../utils/ApiRequests';
 import { expectStatus } from '../utils/expectStatus';
 import { qaseCase } from '../utils/qaseCase';
 
@@ -23,4 +24,23 @@ test.describe('Pet API negative cases', () => {
       });
     },
   );
+
+  test('PET-009 rejects a pet without the required name', async ({ request, cleanup }, { parallelIndex }) => {
+    const id = 1_100_000_000 + parallelIndex;
+
+    await test.step('Verify the pet ID is free and register cleanup', async () => {
+      await expectStatus(await getPet(request, id), 404);
+      cleanup(api => deletePet(api, id));
+    });
+
+    await test.step('Submit a pet without a name and verify the API rejects it', async () => {
+      const response = await createPet(request, { id, photoUrls: ['https://example.com/pet.jpg'], status: 'available' });
+      expect.soft(response.status(), 'A missing required name should return a client error').toBeGreaterThanOrEqual(400);
+      expect.soft(response.status()).toBeLessThan(500);
+    });
+
+    await test.step('Verify no pet was saved', async () => {
+      await expectStatus(await getPet(request, id), 404);
+    });
+  });
 });
