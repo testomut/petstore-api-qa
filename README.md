@@ -29,6 +29,10 @@ These observations apply to the pinned Petstore image. Contract mismatches are s
 | `POST /store/order` referencing a nonexistent `petId` | HTTP 200. | **Data integrity risk.** The schema defines the ID type but does not require the referenced pet to exist. |
 | Repeat `POST /pet` with the same ID and a different name | HTTP 200; the pet's name was replaced. | **Observed behavior (PET-008).** OpenAPI does not define duplicate-ID handling. |
 
+### Negative regression checks
+
+The full regression includes `STORE-005` through `STORE-013` and `PET-009`. These cases intentionally fail on the pinned image if invalid input is accepted and saved. Store cases labeled **business rule** check proposed validation rules that are not specified by OpenAPI. The invalid order status and missing pet name checks enforce explicit schema requirements. Smoke is unchanged. On the pinned image, the full suite has 13 passing and 9 failing tests. The ten new checks do not have Qase case mappings yet.
+
 ## Install and run locally
 
 You need Git, Docker, and Node.js 22+ with npm. No browser install is required.
