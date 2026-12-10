@@ -25,7 +25,7 @@ test.describe('Pet API negative cases', () => {
     },
   );
 
-  test('PET-009 rejects a pet without the required name', async ({ request, cleanup }, { parallelIndex }) => {
+  test('PET-009 rejects a pet without the required name', qaseCase(15), async ({ request, cleanup }, { parallelIndex }) => {
     const id = 1_100_000_000 + parallelIndex;
 
     await test.step('Verify the pet ID is free and register cleanup', async () => {
