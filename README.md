@@ -51,9 +51,20 @@ GitHub Actions still runs its own checks and smoke tests on pull requests.
 | --- | --- | --- |
 | Pull request | PET-001 and STORE-001 smoke scenarios | 1 |
 | Daily at 02:17 UTC | Full regression | 3 |
-| Run workflow | All tests or explicitly selected IDs | Input, default 3 |
+| Run workflow | Smoke, full regression, or selected IDs | Input, default 3 |
 
 GitHub needs the workflow on the default branch for scheduled and manual triggers. For a demo, use an internal draft PR and leave the deliberate failure unmerged.
+
+For manual runs, choose `suite` (`regression` by default, or `smoke`).
+Leave `test_ids` blank to run the selected suite; use IDs to narrow a regression run.
+With Qase configured, leaving `qase_run_id` blank creates a new run named after
+the suite and GitHub run number. Enter an existing open Qase Run ID to append
+without closing it. The ID is not a test case ID. An invalid, closed or inaccessible
+run is rejected rather than silently replaced. Automatic PR smoke never publishes.
+Nightly regression creates a fresh run; set the repository variable
+`QASE_KEEP_NIGHTLY_OPEN=true` to leave nightly runs open for a manual retest.
+If using that option, close runs in Qase when done to stay within the plan's
+concurrent-run limit.
 
 Local commands after preparing the service:
 
