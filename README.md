@@ -31,7 +31,7 @@ These observations apply to the pinned Petstore image. Contract mismatches are s
 
 ### Negative regression checks
 
-The full regression includes `STORE-005` through `STORE-013` and `PET-009` through `PET-015`. See [confirmed bugs and requirements to clarify](docs/petstore-findings.md) for reproduction details and the difference between schema violations and proposed business rules. Smoke is unchanged. On the pinned image, the full suite has 16 passing and 12 failing tests. The new checks do not have Qase case mappings yet.
+The full regression includes `STORE-005` through `STORE-013` and `PET-009` through `PET-015`. See [confirmed bugs and requirements to clarify](docs/petstore-findings.md) for reproduction details and the difference between schema violations and proposed business rules. Smoke is unchanged. On the pinned image, the full suite has 16 passing and 12 failing tests. The new checks are linked to Qase cases PETSTORE-15 through PETSTORE-30.
 
 ## Install and run locally
 

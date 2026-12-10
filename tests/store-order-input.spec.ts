@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import { test } from '../fixtures/apiTest';
 import { createOrder, deleteOrder, getOrder } from '../utils/ApiRequests';
 import { expectStatus } from '../utils/expectStatus';
+import { qaseCase } from '../utils/qaseCase';
 
 type OrderInput = {
   id?: number | string;
@@ -11,27 +12,27 @@ type OrderInput = {
   complete: boolean;
 };
 
-const scenarios: { title: string; patch: Partial<OrderInput>; storedId?: number }[] = [
-  { title: 'STORE-005 rejects a missing order ID [business rule]', patch: { id: undefined }, storedId: 0 },
-  { title: 'STORE-007 rejects petId -1 [business rule]', patch: { petId: -1 } },
-  { title: 'STORE-008 rejects petId 0 [business rule]', patch: { petId: 0 } },
-  { title: 'STORE-009 rejects a missing petId [business rule]', patch: { petId: undefined } },
-  { title: 'STORE-010 rejects negative quantity [business rule]', patch: { quantity: -5 } },
-  { title: 'STORE-011 rejects zero quantity [business rule]', patch: { quantity: 0 } },
-  { title: 'STORE-012 rejects a status outside the OpenAPI enum', patch: { status: 'bogus' } },
-  { title: 'STORE-013 rejects an unknown positive petId [business rule]', patch: { petId: 2_000_000_000 } },
+const scenarios: { title: string; qaseId: number; patch: Partial<OrderInput>; storedId?: number }[] = [
+  { title: 'STORE-005 rejects a missing order ID [business rule]', qaseId: 22, patch: { id: undefined }, storedId: 0 },
+  { title: 'STORE-007 rejects petId -1 [business rule]', qaseId: 24, patch: { petId: -1 } },
+  { title: 'STORE-008 rejects petId 0 [business rule]', qaseId: 25, patch: { petId: 0 } },
+  { title: 'STORE-009 rejects a missing petId [business rule]', qaseId: 26, patch: { petId: undefined } },
+  { title: 'STORE-010 rejects negative quantity [business rule]', qaseId: 27, patch: { quantity: -5 } },
+  { title: 'STORE-011 rejects zero quantity [business rule]', qaseId: 28, patch: { quantity: 0 } },
+  { title: 'STORE-012 rejects a status outside the OpenAPI enum', qaseId: 29, patch: { status: 'bogus' } },
+  { title: 'STORE-013 rejects an unknown positive petId [business rule]', qaseId: 30, patch: { petId: 2_000_000_000 } },
 ];
 
 test.describe('Store order input checks', () => {
-  test('STORE-006 rejects a nonnumeric string order ID', async ({ request }) => {
+  test('STORE-006 rejects a nonnumeric string order ID', qaseCase(23), async ({ request }) => {
     await test.step('Submit a string ID and verify 400', async () => {
       const order = { id: 'not-an-id', petId: 1, quantity: 1, status: 'placed', complete: false };
       await expectStatus(await createOrder(request, order), 400);
     });
   });
 
-  for (const { title, patch, storedId } of scenarios) {
-    test(title, async ({ request, cleanup }, { parallelIndex }) => {
+  for (const { title, qaseId, patch, storedId } of scenarios) {
+    test(title, qaseCase(qaseId), async ({ request, cleanup }, { parallelIndex }) => {
       const order = { id: 180 + parallelIndex, petId: 1, quantity: 1, status: 'placed', complete: false, ...patch };
       const idToCheck = storedId ?? 180 + parallelIndex;
 

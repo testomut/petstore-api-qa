@@ -2,11 +2,12 @@ import { expect } from '@playwright/test';
 import { test } from '../fixtures/apiTest';
 import { createPet, deletePet, getPet } from '../utils/ApiRequests';
 import { expectStatus } from '../utils/expectStatus';
+import { qaseCase } from '../utils/qaseCase';
 
 const petData = { name: 'qa-pet', photoUrls: ['https://example.com/pet.jpg'], status: 'available' };
 
 test.describe('Pet create input checks', () => {
-  test('PET-010 assigns an ID when one is omitted', async ({ request, cleanup }) => {
+  test('PET-010 assigns an ID when one is omitted', qaseCase(16), async ({ request, cleanup }) => {
     const pet = { ...petData, name: 'qa-generated-id' };
 
     const id = await test.step('Create without an ID and verify the assigned ID', async () => {
@@ -25,17 +26,17 @@ test.describe('Pet create input checks', () => {
     });
   });
 
-  test('PET-011 rejects a nonnumeric string pet ID', async ({ request }) => {
+  test('PET-011 rejects a nonnumeric string pet ID', qaseCase(17), async ({ request }) => {
     await test.step('Submit a string ID and verify 400', async () => {
       await expectStatus(await createPet(request, { ...petData, id: 'not-an-id' }), 400);
     });
   });
 
-  for (const { title, patch } of [
-    { title: 'PET-012 rejects missing required photoUrls', patch: { photoUrls: undefined } },
-    { title: 'PET-014 rejects a status outside the OpenAPI enum', patch: { status: 'bogus' } },
+  for (const { title, qaseId, patch } of [
+    { title: 'PET-012 rejects missing required photoUrls', qaseId: 18, patch: { photoUrls: undefined } },
+    { title: 'PET-014 rejects a status outside the OpenAPI enum', qaseId: 20, patch: { status: 'bogus' } },
   ]) {
-    test(title, async ({ request, cleanup }, { parallelIndex }) => {
+    test(title, qaseCase(qaseId), async ({ request, cleanup }, { parallelIndex }) => {
       const id = 1_200_000_000 + parallelIndex;
 
       await test.step('Verify the pet ID is free and register cleanup', async () => {
@@ -55,7 +56,7 @@ test.describe('Pet create input checks', () => {
     });
   }
 
-  test('PET-013 accepts an empty photoUrls array', async ({ request, cleanup }, { parallelIndex }) => {
+  test('PET-013 accepts an empty photoUrls array', qaseCase(19), async ({ request, cleanup }, { parallelIndex }) => {
     const id = 1_200_000_000 + parallelIndex;
     const pet = { ...petData, id, photoUrls: [] };
 
@@ -75,7 +76,7 @@ test.describe('Pet create input checks', () => {
     });
   });
 
-  test('PET-015 keeps pets with the same name and different IDs', async ({ request, cleanup }, { parallelIndex }) => {
+  test('PET-015 keeps pets with the same name and different IDs', qaseCase(21), async ({ request, cleanup }, { parallelIndex }) => {
     const first = 1_300_000_000 + parallelIndex * 2;
     const pets = [first, first + 1].map(id => ({ ...petData, id, name: 'qa-shared-name' }));
 
