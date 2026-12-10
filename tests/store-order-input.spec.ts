@@ -33,6 +33,11 @@ test.describe('Store order input checks', () => {
 
   for (const { title, qaseId, patch, storedId } of scenarios) {
     test(title, qaseCase(qaseId), async ({ request, cleanup }, { parallelIndex }) => {
+      const requiresClarification = title.endsWith('[business rule]');
+      // eslint-disable-next-line playwright/no-skipped-test -- Proposed rules are opt-in until agreed.
+      test.skip(requiresClarification && process.env.PETSTORE_CHECK_BUSINESS_RULES !== '1',
+        'Manual check: docs/petstore-findings.md#requirements-to-clarify');
+
       const order = { id: 180 + parallelIndex, petId: 1, quantity: 1, status: 'placed', complete: false, ...patch };
       const idToCheck = storedId ?? 180 + parallelIndex;
 
@@ -43,6 +48,7 @@ test.describe('Store order input checks', () => {
 
       await test.step('Submit invalid data and verify the API rejects it', async () => {
         const response = await createOrder(request, order);
+        test.fail(!requiresClarification, 'Known contract violation: docs/petstore-findings.md#confirmed-bugs');
         expect.soft(response.status(), 'Invalid input should return a client error').toBeGreaterThanOrEqual(400);
         expect.soft(response.status()).toBeLessThan(500);
       });
