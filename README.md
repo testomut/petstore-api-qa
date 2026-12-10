@@ -24,6 +24,7 @@ These observations apply to the pinned Petstore image. Contract mismatches are s
 | Finding | Observed result | Assessment |
 | --- | --- | --- |
 | `POST /store/order` with `status: "bogus"` | HTTP 200; the order was saved with that status. | **Contract violation.** OpenAPI allows only `placed`, `approved`, and `delivered`. |
+| `POST /pet` without `name` | HTTP 200; the pet was saved without a name. | **Contract violation.** OpenAPI marks `name` and `photoUrls` as required. |
 | `POST /store/order` with `quantity: -5` | HTTP 200. | **Business risk.** The schema defines an integer but does not specify a minimum. |
 | `POST /store/order` referencing a nonexistent `petId` | HTTP 200. | **Data integrity risk.** The schema defines the ID type but does not require the referenced pet to exist. |
 | Repeat `POST /pet` with the same ID and a different name | HTTP 200; the pet's name was replaced. | **Observed behavior (PET-008).** OpenAPI does not define duplicate-ID handling. |
