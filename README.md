@@ -103,8 +103,9 @@ An invalid or unknown ID fails before executing tests. Copy .env.example to
   collects local container logs too (7 days, synthetic fixtures only).
 - Use a dedicated Qase project. Set QASE_TESTOPS_PROJECT as a repository
   variable and QASE_TESTOPS_API_TOKEN as a secret. PET-002 through PET-004
-  retain their Qase case IDs. Map the split Pet lifecycle and Store order
-  scenarios to individual Qase cases; the old combined cases no longer apply.
+  retain their Qase case IDs. The split Pet lifecycle and Store order
+  scenarios use PETSTORE-6 through PETSTORE-14; the old combined cases
+  are retained for history only.
   Reporting is enabled for default-branch nightly/manual runs, never on PRs.
   Rerun without those settings to isolate any Qase-side issue.
 - An internal PR with failing checks gets an advisory comment after the
