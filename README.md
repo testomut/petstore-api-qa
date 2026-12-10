@@ -90,6 +90,7 @@ Qase publishing is enabled for manual and scheduled runs from the default branch
 
 ## Future improvements
 
+- **Add a missing-name regression test after the API fix.** Verify that a POST to `/pet` without `name` is rejected and does not create a pet.
 - **Create Qase cases from new automated tests.** Use a stable test key to identify missing cases and avoid duplicates, then propose the assigned Qase IDs in a PR for review. For this assignment, cases were created and linked manually so the end-to-end results flow could be verified first.
 - **Enforce the merge rules on GitHub** when the repository plan supports required checks and independent approvals.
 - **Verify advisory AI feedback** separately from the required checks, starting with analysis of failed test results.
