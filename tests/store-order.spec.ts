@@ -1,26 +1,36 @@
-import { randomInt } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from '../fixtures/orderTest';
+import { deleteOrder, getOrder } from '../utils/ApiRequests';
+import { expectStatus } from '../utils/expectStatus';
 
-test('STORE-001 places, reads and cancels a store order @smoke', { annotation: { type: 'QaseId', description: '5' } }, async ({ request }) => {
-  // The OpenAPI descriptions overlap for read/cancel on IDs 11..999.
-  const id = randomInt(100, 1000);
-  const order = { id, petId: 1, quantity: 1, status: 'placed', complete: false };
-  const path = '/api/v3/store/order';
-  const url = path + '/' + id;
-  const existing = await request.get(url);
-  expect(existing.status(), 'fixture ID is already in use or lookup failed').toBe(404);
-  const created = await request.post(path, { data: order });
-  expect(created.status()).toBe(200);
-  try {
-    expect(await created.json()).toMatchObject(order);
-    const fetched = await request.get(url, { headers: { Accept: 'application/json' } });
-    expect(fetched.status()).toBe(200);
-    expect(await fetched.json()).toMatchObject(order);
-  } catch (error) {
-    const cleanupStatus = await request.delete(url).then(r => String(r.status()), () => 'request failed');
-    await test.info().attach('cleanup-status', { body: cleanupStatus, contentType: 'text/plain' });
-    throw error;
-  }
-  expect((await request.delete(url)).status()).toBe(200);
-  expect((await request.get(url)).status()).toBe(404);
+test.describe('Store orders', () => {
+  test('STORE-001 creates an order @smoke', async ({ createOrder: { order, response } }) => {
+    await test.step('Verify the order creation response', async () => {
+      expect(await response.json()).toMatchObject(order);
+    });
+  });
+
+  test('STORE-002 retrieves an order @smoke', async ({ request, createOrder: { order } }) => {
+    await test.step('Retrieve the order and verify its details', async () => {
+      const response = await getOrder(request, order.id, 'application/json');
+      await expectStatus(response, 200);
+      expect(await response.json()).toMatchObject(order);
+    });
+  });
+
+  test('STORE-003 deletes an order @smoke', async ({ request, createOrder: { order } }) => {
+    await test.step('Delete the order and verify the response', async () => {
+      await expectStatus(await deleteOrder(request, order.id), 200);
+    });
+  });
+
+  test('STORE-004 returns 404 for a deleted order @smoke', async ({ request, createOrder: { order } }) => {
+    await test.step('Delete the order', async () => {
+      await expectStatus(await deleteOrder(request, order.id), 200);
+    });
+
+    await test.step('Verify the deleted order returns 404', async () => {
+      await expectStatus(await getOrder(request, order.id), 404);
+    });
+  });
 });

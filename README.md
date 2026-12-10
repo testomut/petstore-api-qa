@@ -49,7 +49,7 @@ GitHub Actions still runs its own checks and smoke tests on pull requests.
 
 | Trigger | Test set | Workers |
 | --- | --- | --- |
-| Pull request | PET-001 and STORE-001 smoke scenarios | 1 |
+| Pull request | Pet lifecycle and Store order smoke scenarios | 1 |
 | Daily at 02:17 UTC | Full regression | 3 |
 | Run workflow | Smoke, full regression, or selected IDs | Input, default 3 |
 
@@ -76,8 +76,12 @@ npm run test:all
 npm run test:selected -- PET-004,STORE-001
 ```
 
-Stable test IDs: PET-001 lifecycle; PET-002 unknown ID; PET-003 invalid status;
-PET-004 response schema; STORE-001 create, retrieve and cancel an order.
+Stable test IDs: PET-001 create, PET-005 retrieve, PET-006 delete, PET-007 verify
+404 after deletion; PET-002 unknown ID; PET-003 invalid status; PET-004 response schema;
+STORE-001 create, STORE-002 retrieve, STORE-003 delete,
+and STORE-004 check that a deleted order returns 404. PET-008 documents that
+the pinned image replaces a pet on duplicate POST; OpenAPI does not specify
+that duplicate-ID behavior. PET-008 runs in regression, not smoke.
 An invalid or unknown ID fails before executing tests. Copy .env.example to
 .env for local overrides. Existing shell variables take precedence.
 
@@ -98,8 +102,9 @@ An invalid or unknown ID fails before executing tests. Copy .env.example to
 - GitHub always attempts to retain the HTML and JSON reports; on failure it
   collects local container logs too (7 days, synthetic fixtures only).
 - Use a dedicated Qase project. Set QASE_TESTOPS_PROJECT as a repository
-  variable and QASE_TESTOPS_API_TOKEN as a secret, and map case IDs 1–5 in
-  the order above (or change the QaseId annotations to your project’s IDs).
+  variable and QASE_TESTOPS_API_TOKEN as a secret. PET-002 through PET-004
+  retain their Qase case IDs. Map the split Pet lifecycle and Store order
+  scenarios to individual Qase cases; the old combined cases no longer apply.
   Reporting is enabled for default-branch nightly/manual runs, never on PRs.
   Rerun without those settings to isolate any Qase-side issue.
 - An internal PR with failing checks gets an advisory comment after the
