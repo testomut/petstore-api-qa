@@ -24,5 +24,5 @@ test('STORE-001 places, reads and cancels a store order @smoke', async ({ reques
     throw error;
   }
   expect((await request.delete(url)).status()).toBe(200);
-  expect((await request.get(url)).status()).toBe(200);
+  expect((await request.get(url)).status()).toBe(404);
 });
