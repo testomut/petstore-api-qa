@@ -13,6 +13,21 @@ This project tests the Swagger Petstore API with Playwright and TypeScript again
 
 Tests use independent data and Playwright fixtures for cleanup. HTTP requests are kept separate from assertions. User endpoints and XML responses are outside the scope.
 
+## Why this scope
+
+Pet and Store were prioritized because broken writes and reads can leave incorrect data behind. Negative checks cover invalid requests, and validating a non-empty JSON response against OpenAPI catches changes that can break clients. User endpoints and XML responses were left out to keep the assignment focused on those risks. CI separates quick PR feedback from full regression, and Qase records the results. AI feedback is optional and not enabled.
+
+## Exploratory findings
+
+These observations apply to the pinned Petstore image. Contract mismatches are separated from risks that require a product decision.
+
+| Finding | Observed result | Assessment |
+| --- | --- | --- |
+| `POST /store/order` with `status: "bogus"` | HTTP 200; the order was saved with that status. | **Contract violation.** OpenAPI allows only `placed`, `approved`, and `delivered`. |
+| `POST /store/order` with `quantity: -5` | HTTP 200. | **Business risk.** The schema defines an integer but does not specify a minimum. |
+| `POST /store/order` referencing a nonexistent `petId` | HTTP 200. | **Data integrity risk.** The schema defines the ID type but does not require the referenced pet to exist. |
+| Repeat `POST /pet` with the same ID and a different name | HTTP 200; the pet's name was replaced. | **Observed behavior (PET-008).** OpenAPI does not define duplicate-ID handling. |
+
 ## Install and run locally
 
 You need Git, Docker, and Node.js 22+ with npm. No browser install is required.
