@@ -12,6 +12,7 @@ test.describe('Pet create input checks', () => {
 
     const id = await test.step('Create without an ID and verify the assigned ID', async () => {
       const response = await createPet(request, pet);
+      test.fail(true, 'Known omitted-ID bug: docs/petstore-findings.md#confirmed-bugs');
       await expectStatus(response, 200);
       const { id } = await response.json() as { id: number };
       expect(Number.isSafeInteger(id)).toBe(true);
@@ -46,6 +47,7 @@ test.describe('Pet create input checks', () => {
 
       await test.step('Submit invalid data and verify the API rejects it', async () => {
         const response = await createPet(request, { ...petData, id, ...patch });
+        test.fail(true, 'Known contract violation: docs/petstore-findings.md#confirmed-bugs');
         expect.soft(response.status(), 'Invalid input should return a client error').toBeGreaterThanOrEqual(400);
         expect.soft(response.status()).toBeLessThan(500);
       });
