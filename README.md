@@ -31,7 +31,7 @@ These observations apply to the pinned Petstore image. Contract mismatches are s
 
 ### Negative regression checks
 
-The full regression includes `STORE-005` through `STORE-013` and `PET-009`. These cases intentionally fail on the pinned image if invalid input is accepted and saved. Store cases labeled **business rule** check proposed validation rules that are not specified by OpenAPI. The invalid order status and missing pet name checks enforce explicit schema requirements. Smoke is unchanged. On the pinned image, the full suite has 13 passing and 9 failing tests. The ten new checks do not have Qase case mappings yet.
+The full regression includes `STORE-005` through `STORE-013` and `PET-009` through `PET-015`. See [confirmed bugs and requirements to clarify](docs/petstore-findings.md) for reproduction details and the difference between schema violations and proposed business rules. Smoke is unchanged. On the pinned image, the full suite has 16 passing and 12 failing tests. The new checks do not have Qase case mappings yet.
 
 ## Install and run locally
 
