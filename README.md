@@ -53,10 +53,7 @@ GitHub Actions still runs its own checks and smoke tests on pull requests.
 | Daily at 02:17 UTC | Full regression | 3 |
 | Run workflow | All tests or explicitly selected IDs | Input, default 3 |
 
-On the default branch, enable the **Petstore checks** required status check
-after its first GitHub run. GitHub needs the workflow on the default branch
-before scheduled and manual triggers are available. For a demo use an
-internal draft PR; don't merge a deliberately broken test.
+GitHub needs the workflow on the default branch for scheduled and manual triggers. For a demo, use an internal draft PR and leave the deliberate failure unmerged.
 
 Local commands after preparing the service:
 
@@ -72,6 +69,18 @@ Stable test IDs: PET-001 lifecycle; PET-002 unknown ID; PET-003 invalid status;
 PET-004 response schema; STORE-001 create, retrieve and cancel an order.
 An invalid or unknown ID fails before executing tests. Copy .env.example to
 .env for local overrides. Existing shell variables take precedence.
+
+## Known limitations
+
+- **Merge enforcement:** Smoke runs automatically on PRs and failed checks
+  are visible. GitHub rejected branch protection on the current Free plan for
+  this private repository, so a failed run does not technically block merging.
+  Until enforcement is available, merge only when **Petstore checks** is green.
+  On a supported plan, require that check on `main`.
+- **AI:** The optional AI failure analysis and test review are implemented but
+  not enabled or verified in this repository. The rules-based fallback for
+  failures was verified on a draft PR. It is advisory and does not change
+  the test result.
 
 ## Reports and optional integrations
 
