@@ -1,123 +1,79 @@
-# Petstore QA: API checks
+# Petstore API QA
 
-This suite covers the pet API and the core Store order flow rather than attempting to cover all of Petstore.
+## What’s implemented
 
-- **Lifecycle:** create, retrieve and check stored fields, delete, then expect 404.
-  The test uses its own ID and cleans up the pet it creates.
-- **Invalid input:** an unknown numeric pet ID returns 404; an unsupported
-  status filter returns 400.
-- **Contract:** the successful JSON response for the status filter is validated
-  with Ajv against the OpenAPI response schema, including the referenced Pet schema.
-- **Store order:** place, retrieve and cancel an order, then confirm it is gone.
+This project tests the Swagger Petstore API with Playwright and TypeScript against a pinned Docker image. It focuses on operations that change data, invalid requests, and response changes that could break API clients.
 
-The priority is to catch broken writes, silent success on bad requests, and
-response-shape changes that can break clients. User and XML endpoints are outside this suite.
+| Area | Coverage |
+| --- | --- |
+| Pet lifecycle | Create, retrieve and verify saved fields, delete, and verify that a deleted pet returns 404. |
+| Negative cases | An unknown pet ID returns 404; an unsupported status filter returns 400. A separate regression test documents that the pinned image replaces a pet on duplicate POST. OpenAPI does not specify that behavior. |
+| OpenAPI contract | Check that `findByStatus` returns HTTP 200 and JSON, validate the response with Ajv, and verify that the fixture-created pet is present so an empty array cannot pass. |
+| Store orders | Create, retrieve, delete, and verify that a deleted order returns 404. |
 
+Tests use independent data and Playwright fixtures for cleanup. HTTP requests are kept separate from assertions. User endpoints and XML responses are outside the scope.
 
-## Run locally
+## Install and run locally
 
-Requires Docker and Node.js 22+ (npm included). In one terminal:
+You need Git, Docker, and Node.js 22+ with npm. No browser install is required.
+
+```sh
+git clone https://github.com/testomut/petstore-api-qa.git
+cd petstore-api-qa
+npm ci
+```
+
+Start Petstore in a separate terminal:
 
 ```sh
 docker run --rm -p 127.0.0.1:8080:8080 swaggerapi/petstore3@sha256:7013040e865d642be5ddafd113116710acdb16addb0c4c59d29f0a6d68d2aa93
 ```
 
-Once the service is ready, run in another terminal from this project directory:
+Once Petstore is ready, run from the project directory:
 
 ```sh
-npm ci
 npm run contract:save
-npm run typecheck
-npm test
+npm test -- --workers=1
 ```
 
-No browser install is required. `contract:save` saves the running service's
-OpenAPI document at `contracts/petstore-v3.json`. If the service uses a
-different port, set `PETSTORE_BASE_URL` to its origin for both commands
-(PowerShell example: `$env:PETSTORE_BASE_URL = 'http://localhost:8081'`).
-Run against a disposable local instance, not a shared environment.
+`contract:save` saves the running service's OpenAPI document to `contracts/petstore-v3.json`. To use another port, set `PETSTORE_BASE_URL` for both commands, for example `$env:PETSTORE_BASE_URL = 'http://localhost:8081'` in PowerShell. Use a disposable local instance. Copy `.env.example` to `.env` for local overrides; existing shell variables take precedence.
 
-## Local Git checks
-
-After installing dependencies, run `git config --local core.hooksPath .githooks`
-once per clone. The pre-push hook checks the current working tree with ESLint
-and TypeScript; a failure stops the push. Run it from a clean working tree so
-the local checks reflect the commit being pushed. It does not need Docker.
-GitHub Actions still runs its own checks and smoke tests on pull requests.
-
-## CI and test selection
-
-| Trigger | Test set | Workers |
-| --- | --- | --- |
-| Pull request | Pet lifecycle and Store order smoke scenarios | 1 |
-| Daily at 02:17 UTC | Full regression | 3 |
-| Run workflow | Smoke, full regression, or selected IDs | Input, default 3 |
-
-GitHub needs the workflow on the default branch for scheduled and manual triggers. For a demo, use an internal draft PR and leave the deliberate failure unmerged.
-
-For manual runs, choose `suite` (`regression` by default, or `smoke`).
-Leave `test_ids` blank to run the selected suite; use IDs to narrow a regression run.
-With Qase configured, leaving `qase_run_id` blank creates a new run named after
-the suite and GitHub run number. Enter an existing open Qase Run ID to append
-without closing it. The ID is not a test case ID. An invalid, closed or inaccessible
-run is rejected rather than silently replaced. Automatic PR smoke never publishes.
-Nightly regression creates a fresh run; set the repository variable
-`QASE_KEEP_NIGHTLY_OPEN=true` to leave nightly runs open for a manual retest.
-If using that option, close runs in Qase when done to stay within the plan's
-concurrent-run limit.
-
-Local commands after preparing the service:
+Other commands:
 
 ```sh
+npm run test:smoke
+npm run test:selected -- PET-004,STORE-001
 npm run lint
 npm run typecheck
-npm run test:smoke
-npm run test:all
-npm run test:selected -- PET-004,STORE-001
 ```
 
-Stable test IDs: PET-001 create, PET-005 retrieve, PET-006 delete, PET-007 verify
-404 after deletion; PET-002 unknown ID; PET-003 invalid status; PET-004 response schema;
-STORE-001 create, STORE-002 retrieve, STORE-003 delete,
-and STORE-004 check that a deleted order returns 404. PET-008 documents that
-the pinned image replaces a pet on duplicate POST; OpenAPI does not specify
-that duplicate-ID behavior. PET-008 runs in regression, not smoke.
-An invalid or unknown ID fails before executing tests. Copy .env.example to
-.env for local overrides. Existing shell variables take precedence.
+An invalid or unknown test ID stops the run before tests execute. After installing dependencies, run `git config --local core.hooksPath .githooks` once per clone to enable the pre-push hook. It runs lint and type checking on the working tree and stops a push if either fails. Run it from a clean working tree so it checks what you are pushing. It does not need Docker.
+
+## GitHub Actions
+
+The workflow is configured in this repository. Open [Petstore API checks](https://github.com/testomut/petstore-api-qa/actions/workflows/petstore-pr.yml) to inspect checks, logs, and reports. The [verified regression from main](https://github.com/testomut/petstore-api-qa/actions/runs/48613122917) passed all 12 tests; all 12 results were also confirmed in [Qase run #2](https://app.qase.io/run/PETSTORE/dashboard/2).
+
+| Trigger | What runs | Workers |
+| --- | --- | --- |
+| Pull request | Smoke tests for pets and Store orders; no Qase publishing | 1 |
+| Nightly at 02:17 UTC | Full regression; publishes to Qase when configured | 3 |
+| Actions → Run workflow | Smoke, full regression, or selected regression tests | Configurable, default 3 |
+
+The workflow scans for committed secrets, runs ESLint and TypeScript checks, waits for the Petstore container to be ready, saves its OpenAPI document, and runs the selected tests. HTML and JSON reports are uploaded when available; on failure, container logs are collected as well. Artifacts are retained for seven days. [Draft PR #1](https://github.com/testomut/petstore-api-qa/pull/1) shows an intentional CI failure and its recovery; it is not intended for merge.
+
+### Manual runs and Qase
+
+Choose `suite` (`regression` or `smoke`). For regression, leave `test_ids` empty to run all tests, or enter one or more comma-separated IDs from the test names. Leave `test_ids` empty for smoke.
+
+Qase publishing is enabled for manual and scheduled runs from the default branch when `QASE_TESTOPS_PROJECT` (repository variable) and `QASE_TESTOPS_API_TOKEN` (repository secret) are configured. Each automated test maps to its own Qase case. On a manual run, leave `qase_run_id` blank to create a new run, or provide an existing **open run ID** to append results without closing it. Invalid, closed, or inaccessible runs are rejected. Nightly runs are closed on completion by default; `QASE_KEEP_NIGHTLY_OPEN=true` leaves them open for manual retests.
 
 ## Known limitations
 
-- **Merge enforcement:** Smoke runs automatically on PRs and failed checks
-  are visible. GitHub rejected branch protection on the current Free plan for
-  this private repository, so a failed run does not technically block merging.
-  Until enforcement is available, merge only when **Petstore checks** is green.
-  On a supported plan, require that check on `main`.
-- **AI:** The optional AI failure analysis and test review are implemented but
-  not enabled or verified in this repository. The rules-based fallback for
-  failures was verified on a draft PR. It is advisory and does not change
-  the test result.
+- **Merge rules:** the agreed criteria are a green `Petstore checks` smoke run and at least one approval from someone other than the PR author. GitHub rejected branch protection on the current Free plan for this private repository, so these rules are followed manually rather than enforced by GitHub.
+- **AI feedback:** the optional failure analysis and test review are implemented but not enabled or verified with an AI provider in this repository. The rules-based failure comment was verified on the draft PR. Feedback is advisory: it does not block a merge or count as a human approval.
 
-## Reports and optional integrations
+## Future improvements
 
-- GitHub always attempts to retain the HTML and JSON reports; on failure it
-  collects local container logs too (7 days, synthetic fixtures only).
-- Use a dedicated Qase project. Set QASE_TESTOPS_PROJECT as a repository
-  variable and QASE_TESTOPS_API_TOKEN as a secret. PET-002 through PET-004
-  retain their Qase case IDs. The split Pet lifecycle and Store order
-  scenarios use PETSTORE-6 through PETSTORE-14; the old combined cases
-  are retained for history only.
-  Reporting is enabled for default-branch nightly/manual runs, never on PRs.
-  Rerun without those settings to isolate any Qase-side issue.
-- An internal PR with failing checks gets an advisory comment after the
-  workflow has been seeded on its base branch. The separate triage job
-  validates a small structured artifact (test IDs, categories and HTTP
-  statuses), and does not send logs, payloads or source code to the model.
-  OPENAI_API_KEY (secret) and OPENAI_MODEL (variable) enable the optional AI
-  suggestion; otherwise rules provide a fallback.
-- A successful internal PR can also get a separate, non-blocking QA code
-  review. Set QA_AI_REVIEW_ENABLED=true only for code approved for sharing
-  with the configured provider. The job scans the test diff before sending
-  selected patches; it does not execute PR code, edit tests, or merge.
-- Do not share logs, source code or test artifacts containing real customer
-  data in this demo. Draft PR validation in GitHub requires a private repo;
-  activating Qase or AI requires credentials supplied through repository secrets.
+- **Create Qase cases from new automated tests.** Use a stable test key to identify missing cases and avoid duplicates, then propose the assigned Qase IDs in a PR for review. For this assignment, cases were created and linked manually so the end-to-end results flow could be verified first.
+- **Enforce the merge rules on GitHub** when the repository plan supports required checks and independent approvals.
+- **Verify advisory AI feedback** separately from the required checks, starting with analysis of failed test results.
