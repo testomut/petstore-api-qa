@@ -1,0 +1,9 @@
+node_modules/
+playwright-report/
+test-results/
+.env
+artifacts/
+triage-input/
+triage-comment.md
+review-comment.md
+review-files.jsonl

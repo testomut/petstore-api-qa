@@ -1,0 +1,171 @@
+name: Petstore API checks
+
+on:
+  pull_request:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+    inputs:
+      test_ids:
+        description: 'Comma-separated test IDs; blank runs all'
+        type: string
+      workers:
+        description: 'Number of workers (1–16)'
+        type: string
+        default: '3'
+
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    name: Petstore checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PETSTORE_BASE_URL: http://127.0.0.1:8080
+      PLAYWRIGHT_WORKERS: ${{ github.event_name == 'pull_request' && '1' || inputs.workers || '3' }}
+      TEST_IDS: ${{ inputs.test_ids }}
+    services:
+      petstore:
+        image: swaggerapi/petstore3@sha256:7013040e865d642be5ddafd113116710acdb16addb0c4c59d29f0a6d68d2aa93
+        ports:
+          - '8080:8080'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Scan for committed secrets
+        run: docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" zricethezav/gitleaks:v8.24.2 dir /repo --redact=100 --no-banner
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Wait for Petstore
+        run: |
+          for attempt in {1..30}; do
+            if curl -fsS --max-time 2 -o /dev/null "$PETSTORE_BASE_URL/api/v3/openapi.json" 2>/dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo "Petstore did not become ready" >&2
+          exit 1
+      - run: npm run contract:save
+      - name: Execute tests
+        env:
+          QASE_MODE: ${{ github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch && 'testops' || 'off' }}
+          QASE_TESTOPS_API_TOKEN: ${{ github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch && secrets.QASE_TESTOPS_API_TOKEN || '' }}
+          QASE_TESTOPS_PROJECT: ${{ vars.QASE_TESTOPS_PROJECT }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then npm run test:smoke
+          elif [[ -n "$TEST_IDS" ]]; then npm run test:selected
+          else npm run test:all
+          fi
+      - name: Collect Petstore logs
+        if: failure()
+        env:
+          PETSTORE_CONTAINER: ${{ job.services.petstore.id }}
+        run: |
+          mkdir -p artifacts
+          docker logs --tail 150 "$PETSTORE_CONTAINER" > artifacts/petstore.log 2>&1 || true
+      - name: Extract sanitized failure metadata
+        if: failure()
+        run: node scripts/failure-summary.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: petstore-results
+          path: |
+            playwright-report/
+            test-results/results.json
+            artifacts/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  triage:
+    name: Advisory failure summary
+    needs: api-tests
+    if: ${{ always() && needs.api-tests.result == 'failure' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    continue-on-error: true
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: petstore-results
+          path: triage-input
+      - name: Prepare advisory
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+        run: node scripts/failure-summary.mjs advisory
+      - name: Publish or update one comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          test -s triage-comment.md || exit 0
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- petstore-triage -->"))) | .id' | head -n 1)
+          if [[ -n "$id" ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/comments/$id" -X PATCH -F body=@triage-comment.md >/dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -X POST -F body=@triage-comment.md >/dev/null
+          fi
+
+
+  qa-review:
+    name: Advisory QA test review
+    needs: api-tests
+    if: ${{ needs.api-tests.result == 'success' && vars.QA_AI_REVIEW_ENABLED == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    continue-on-error: true
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Collect and scan diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" | jq -c '.[][] | select(.filename | test("^(tests|fixtures|helpers)/"))' > review-files.jsonl
+          if [[ -s review-files.jsonl ]]; then
+            jq -r '.patch // empty' review-files.jsonl | docker run --rm -i zricethezav/gitleaks:v8.24.2 stdin --redact=100 --no-banner
+          fi
+      - name: Review test changes
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+        run: node scripts/qa-review.mjs
+      - name: Publish or update QA review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          test -s review-comment.md || exit 0
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- petstore-test-review -->"))) | .id' | head -n 1)
+          if [[ -n "$id" ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/comments/$id" -X PATCH -F body=@review-comment.md >/dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -X POST -F body=@review-comment.md >/dev/null
+          fi

@@ -1,0 +1,27 @@
+{
+  "name": "petstore-qa-starter",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit",
+    "contract:save": "node scripts/save-contract.mjs",
+    "lint": "eslint .",
+    "test:smoke": "node scripts/run-tests.mjs smoke",
+    "test:all": "node scripts/run-tests.mjs all",
+    "test:selected": "node scripts/run-tests.mjs selected"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.10.1",
+    "ajv": "8.17.1",
+    "eslint": "9.39.5",
+    "eslint-plugin-playwright": "2.12.2",
+    "playwright-qase-reporter": "2.10.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0"
+  }
+}

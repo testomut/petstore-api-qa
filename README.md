@@ -1,0 +1,89 @@
+# Petstore QA: API checks
+
+This suite covers the pet API and the core Store order flow rather than attempting to cover all of Petstore.
+
+- **Lifecycle:** create, retrieve and check stored fields, delete, then expect 404.
+  The test uses its own ID and cleans up the pet it creates.
+- **Invalid input:** an unknown numeric pet ID returns 404; an unsupported
+  status filter returns 400.
+- **Contract:** the successful JSON response for the status filter is validated
+  with Ajv against the OpenAPI response schema, including the referenced Pet schema.
+- **Store order:** place, retrieve and cancel an order, then confirm it is gone.
+
+The priority is to catch broken writes, silent success on bad requests, and
+response-shape changes that can break clients. User and XML endpoints are outside this suite.
+
+
+## Run locally
+
+Requires Docker and Node.js 22+ (npm included). In one terminal:
+
+```sh
+docker run --rm -p 127.0.0.1:8080:8080 swaggerapi/petstore3@sha256:7013040e865d642be5ddafd113116710acdb16addb0c4c59d29f0a6d68d2aa93
+```
+
+Once the service is ready, run in another terminal from this project directory:
+
+```sh
+npm ci
+npm run contract:save
+npm run typecheck
+npm test
+```
+
+No browser install is required. `contract:save` saves the running service's
+OpenAPI document at `contracts/petstore-v3.json`. If the service uses a
+different port, set `PETSTORE_BASE_URL` to its origin for both commands
+(PowerShell example: `$env:PETSTORE_BASE_URL = 'http://localhost:8081'`).
+Run against a disposable local instance, not a shared environment.
+
+## CI and test selection
+
+| Trigger | Test set | Workers |
+| --- | --- | --- |
+| Pull request | PET-001 and STORE-001 smoke scenarios | 1 |
+| Daily at 02:17 UTC | Full regression | 3 |
+| Run workflow | All tests or explicitly selected IDs | Input, default 3 |
+
+On the default branch, enable the **Petstore checks** required status check
+after its first GitHub run. GitHub needs the workflow on the default branch
+before scheduled and manual triggers are available. For a demo use an
+internal draft PR; don't merge a deliberately broken test.
+
+Local commands after preparing the service:
+
+```sh
+npm run lint
+npm run typecheck
+npm run test:smoke
+npm run test:all
+npm run test:selected -- PET-004,STORE-001
+```
+
+Stable test IDs: PET-001 lifecycle; PET-002 unknown ID; PET-003 invalid status;
+PET-004 response schema; STORE-001 create, retrieve and cancel an order.
+An invalid or unknown ID fails before executing tests. Copy .env.example to
+.env for local overrides. Existing shell variables take precedence.
+
+## Reports and optional integrations
+
+- GitHub always attempts to retain the HTML and JSON reports; on failure it
+  collects local container logs too (7 days, synthetic fixtures only).
+- Use a dedicated Qase project. Set QASE_TESTOPS_PROJECT as a repository
+  variable and QASE_TESTOPS_API_TOKEN as a secret, and map case IDs 1–5 in
+  the order above (or change the qase.id calls to your project’s IDs).
+  Reporting is enabled for default-branch nightly/manual runs, never on PRs.
+  Rerun without those settings to isolate any Qase-side issue.
+- An internal PR with failing checks gets an advisory comment after the
+  workflow has been seeded on its base branch. The separate triage job
+  validates a small structured artifact (test IDs, categories and HTTP
+  statuses), and does not send logs, payloads or source code to the model.
+  OPENAI_API_KEY (secret) and OPENAI_MODEL (variable) enable the optional AI
+  suggestion; otherwise rules provide a fallback.
+- A successful internal PR can also get a separate, non-blocking QA code
+  review. Set QA_AI_REVIEW_ENABLED=true only for code approved for sharing
+  with the configured provider. The job scans the test diff before sending
+  selected patches; it does not execute PR code, edit tests, or merge.
+- Do not share logs, source code or test artifacts containing real customer
+  data in this demo. Draft PR validation in GitHub requires a private repo;
+  activating Qase or AI requires credentials supplied through repository secrets.
