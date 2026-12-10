@@ -1,56 +1,53 @@
-import { qase } from 'playwright-qase-reporter/playwright';
-import { randomInt } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from '../fixtures/apiTest';
+import { createPet as postPet, deletePet, getPet } from '../utils/ApiRequests';
+import { expectStatus } from '../utils/expectStatus';
+import { qaseCase } from '../utils/qaseCase';
 
-const PETS = '/api/v3/pet';
-
-test('PET-001 a created pet can be retrieved and then removed @smoke', async ({ request }) => {
-  qase.id(1);
-  const id = randomInt(1_000_000_000, 2_000_000_000);
-  const pet = {
-    id,
-    name: `qa-pet-${id}`,
-    photoUrls: ['https://example.com/pet.jpg'],
-    status: 'available',
-  };
-  let created = false;
-
-  async function removePet() {
-    const response = await request.delete(`${PETS}/${id}`);
-    expect(response.status(), await response.text()).toBe(200);
-  }
-
-  try {
-    await test.step('Create a pet and verify the returned details', async () => {
-      const response = await request.post(PETS, { data: pet });
-      expect(response.status(), await response.text()).toBe(200);
-      created = true;
+test.describe('Pet lifecycle', () => {
+  test('PET-001 creates a pet @smoke', qaseCase(6), async ({ createPet: { pet, response } }) => {
+    await test.step('Verify the pet creation response', async () => {
       expect(await response.json()).toMatchObject(pet);
     });
+  });
 
-    await test.step('Fetch the pet independently and verify persisted fields', async () => {
-      const response = await request.get(`${PETS}/${id}`);
-      expect(response.status(), await response.text()).toBe(200);
+  test('PET-005 retrieves a pet @smoke', qaseCase(7), async ({ request, createPet: { pet } }) => {
+    await test.step('Retrieve the pet and verify its details', async () => {
+      const response = await getPet(request, pet.id);
+      await expectStatus(response, 200);
       expect(await response.json()).toMatchObject(pet);
     });
-  } catch (error) {
-    // eslint-disable-next-line playwright/no-conditional-in-test
-    if (created) {
-      // Preserve the original test failure if cleanup also fails.
-      await removePet().catch(async (cleanupError: unknown) => {
-        await test.info().attach('cleanup-error', {
-          body: String(cleanupError),
-          contentType: 'text/plain',
-        });
-      });
-    }
-    throw error;
-  }
+  });
 
-  await test.step('Delete the pet', removePet);
+  test('PET-006 deletes a pet @smoke', qaseCase(8), async ({ request, createPet: { pet } }) => {
+    await test.step('Delete the pet and verify the response', async () => {
+      await expectStatus(await deletePet(request, pet.id), 200);
+    });
+  });
 
-  await test.step('Verify the deleted pet can no longer be fetched', async () => {
-    const response = await request.get(`${PETS}/${id}`);
-    expect(response.status(), await response.text()).toBe(404);
+  test('PET-007 returns 404 for a deleted pet @smoke', qaseCase(9), async ({ request, createPet: { pet } }) => {
+    await test.step('Delete the pet', async () => {
+      await expectStatus(await deletePet(request, pet.id), 200);
+    });
+
+    await test.step('Verify the deleted pet returns 404', async () => {
+      await expectStatus(await getPet(request, pet.id), 404);
+    });
+  });
+
+  test('PET-008 duplicate POST replaces the existing pet', qaseCase(10), async ({ request, createPet: { pet } }) => {
+    const replacement = { ...pet, name: `${pet.name}-replacement` };
+
+    await test.step('Post another pet with the same ID', async () => {
+      const response = await postPet(request, replacement);
+      await expectStatus(response, 200);
+      expect(await response.json()).toMatchObject(replacement);
+    });
+
+    await test.step('Retrieve the pet and verify the replacement was saved', async () => {
+      const response = await getPet(request, pet.id);
+      await expectStatus(response, 200);
+      expect(await response.json()).toMatchObject(replacement);
+    });
   });
 });

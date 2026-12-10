@@ -7,6 +7,10 @@ export default [
   {
     ...playwright.configs['flat/recommended'],
     files: ['tests/**/*.ts'],
-    rules: { ...playwright.configs['flat/recommended'].rules, 'no-console': 'error' },
+    rules: {
+      ...playwright.configs['flat/recommended'].rules,
+      'playwright/expect-expect': ['warn', { assertFunctionNames: ['expect', 'expectStatus'] }],
+      'no-console': 'error',
+    },
   },
 ];
